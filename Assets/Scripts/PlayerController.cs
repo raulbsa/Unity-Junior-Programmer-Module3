@@ -3,7 +3,12 @@ using UnityEngine;
 public class PlayerController : MonoBehaviour
 {
     private Rigidbody playerRb;
-    public Animator playerAnim;
+    private Animator playerAnim;
+    private AudioSource playerAudio;
+    public ParticleSystem explosionParticle;
+    public ParticleSystem dirtParticle;
+    public AudioClip jumpSound;
+    public AudioClip crashSound;
     public float jumpForce = 10;
     public float gravityModifier;
     public bool isOnGround = true;
@@ -16,6 +21,7 @@ public class PlayerController : MonoBehaviour
         // permitindo aplicar forças físicas (como pular ou se mover).
         playerRb = GetComponent<Rigidbody>();
         playerAnim = GetComponent<Animator>();
+        playerAudio = GetComponent<AudioSource>();
         // Multiplica a gravidade global pelo valor definido em gravityModifier,
         // ajustando o quão forte a gravidade afeta o jogador.
         Physics.gravity *= gravityModifier;
@@ -26,13 +32,15 @@ public class PlayerController : MonoBehaviour
     {
         // Verifica se o jogador pressionou a tecla de espaço e está no chão.
         // Isso impede o jogador de pular repetidamente no ar.
-        if (Input.GetKeyDown(KeyCode.Space) && isOnGround)
+        if (Input.GetKeyDown(KeyCode.Space) && isOnGround && !gameOver)
         {
             // Aplica uma força instantânea para cima no Rigidbody,
             // fazendo o personagem pular.
             playerRb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
             isOnGround = false;
             playerAnim.SetTrigger("Jump_trig");
+            dirtParticle.Stop();
+            playerAudio.PlayOneShot(jumpSound, 2.0f);
         }
     }
 
@@ -46,6 +54,7 @@ public class PlayerController : MonoBehaviour
         if (collision.gameObject.CompareTag("Ground"))
         {
             isOnGround = true;
+            dirtParticle.Play();
         }
         // Caso colida com um objeto de tag "Obstacle", executa a lógica de fim de jogo.
         else if (collision.gameObject.CompareTag("Obstacle"))
@@ -54,6 +63,9 @@ public class PlayerController : MonoBehaviour
             gameOver = true;
             playerAnim.SetBool("Death_b", true);
             playerAnim.SetInteger("DeathType_int", 1);
+            explosionParticle.Play();
+            dirtParticle.Stop();
+            playerAudio.PlayOneShot(crashSound, 2.0f);
         }
     }
 }
